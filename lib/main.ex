@@ -1,29 +1,35 @@
 defmodule Server do
   use Application
 
-  def start(_type, _args) do
-    Supervisor.start_link([{Task, fn -> Server.listen() end}], strategy: :one_for_one)
+  def setup_handler() do
+    %Handler{
+      router: %Router{
+        routes: [
+          %Route{path: "/"}
+        ]
+      }
+    }
   end
 
-  def listen() do
+  def start(_type, _args) do
+    handler = setup_handler()
+    Supervisor.start_link([{Task, fn -> Server.listen(handler) end}], strategy: :one_for_one)
+  end
+
+  def listen(%Handler{} = handler) do
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     IO.puts("Logs from your program will appear here!")
 
-    # Uncomment this block to pass the first stage
-    #
-    # # Since the tester restarts your program quite often, setting SO_REUSEADDR
-    # # ensures that we don't run into 'Address already in use' errors
     {:ok, socket} = :gen_tcp.listen(4221, [:binary, active: false, reuseaddr: true])
     {:ok, client} = :gen_tcp.accept(socket)
-    IO.puts("Client connected")
+    {:ok, data} = :gen_tcp.recv(client, 0)
 
-    response = %Response{
-      status_code: 200,
-      headers: [],
-      body: ""
-    }
+    request = Request.parse(data)
+    response = Handler.handle(handler, request)
 
-    :gen_tcp.send(client, Response.serialize(response))
+    serialized_response = Response.serialize(response)
+    :gen_tcp.send(client, serialized_response)
+
     :gen_tcp.close(client)
   end
 end
