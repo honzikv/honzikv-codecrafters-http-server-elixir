@@ -2,7 +2,7 @@ defmodule Echo do
   def route() do
     %Route{
       path: ~r{^/echo/(?<content>.+)$},
-      callback: &Echo.callback/1
+      callback: &callback/1
     }
   end
 

@@ -10,14 +10,12 @@ defmodule Handler do
     try do
       # Logs the full request struct
       IO.inspect(request, label: "Parsed request")
-      
+
       {route, request} = Router.match_route(router, request)
       # Logs the full request struct
       IO.inspect(request, label: "Routed request")
 
-      response = route.callback.(request)
-      IO.inspect(response, label: "Response")
-      response
+      route.callback.(request)
     rescue
       Router.InvalidRoute ->
         %Response{status_code: 404}

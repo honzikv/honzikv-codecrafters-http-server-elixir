@@ -1,5 +1,4 @@
 defmodule Request do
-
   defmodule Path do
     @enforce_keys [:path, :query_params, :request_target]
     defstruct path: "",
@@ -15,18 +14,24 @@ defmodule Request do
             request_target: binary()
           }
 
-    @spec empty() :: Request.Path.t()
-    def empty() do
-      %Path{path: "/", query_params: Map.new(), request_target: "/"}
-    end
+    def empty, do: %Path{path: "", query_params: Map.new(), request_target: ""}
   end
 
-  @enforce_keys [:method, :path, :http_version]
+  @enforce_keys [:method, :path, :http_version, :headers]
   defstruct method: Http.get(),
             path: Path.empty(),
             http_version: "HTTP/1.1",
             # TODO implement later
-            body: nil
+            body: nil,
+            headers: []
+
+  @type t :: %__MODULE__{
+          method: binary(),
+          path: Path.t(),
+          http_version: binary(),
+          body: nil | binary() | %{},
+          headers: list(Header.t())
+        }
 
   @spec parse(binary()) :: %Request{}
   def parse(content) do
@@ -40,9 +45,17 @@ defmodule Request do
     {method, request_target, http_version} = parse_start_line(start_line)
     path = parse_path(request_target)
 
+    {header_lines, _body_lines} =
+      lines
+      |> Enum.drop(1)
+      |> get_header_and_body_lines()
+
+    headers = Enum.map(header_lines, &Header.parse_header_from_string/1)
+
     %Request{
       method: method,
       path: path,
+      headers: headers,
       http_version: http_version
     }
   end
@@ -83,5 +96,16 @@ defmodule Request do
       query_params: query_params,
       request_target: request_target
     }
+  end
+
+  def get_header_and_body_lines(lines) do
+    case Enum.find_index(lines, fn line -> line == "\r\n" end) do
+      nil ->
+        {lines, []}
+
+      index ->
+        {before, [_separator | after_list]} = Enum.split(lines, index)
+        {before, after_list}
+    end
   end
 end

@@ -2,7 +2,7 @@ defmodule Root do
   def route() do
     %Route{
       path: "/",
-      callback: &Root.callback/1
+      callback: &callback/1
     }
   end
 

@@ -6,7 +6,8 @@ defmodule Server do
       router: %Router{
         routes: [
           Root.route(),
-          Echo.route()
+          Echo.route(),
+          UserAgent.route()
         ]
       }
     }
