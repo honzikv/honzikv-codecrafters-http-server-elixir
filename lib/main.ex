@@ -22,16 +22,26 @@ defmodule Server do
     # You can use print statements as follows for debugging, they'll be visible when running tests.
 
     {:ok, socket} = :gen_tcp.listen(4221, [:binary, active: false, reuseaddr: true])
+
+    IO.puts("Listening @ port 4221")
+    accept_loop(socket, handler)
+  end
+
+  def accept_loop(socket, handler) do
     {:ok, client} = :gen_tcp.accept(socket)
-    {:ok, data} = :gen_tcp.recv(client, 0)
 
-    request = Request.parse(data)
-    response = Handler.handle(handler, request)
+    Task.start(fn ->
+      {:ok, data} = :gen_tcp.recv(client, 0)
+      request = Request.parse(data)
+      response = Handler.handle(handler, request)
 
-    serialized_response = Response.serialize(response)
-    :gen_tcp.send(client, serialized_response)
+      serialized_response = Response.serialize(response)
+      :gen_tcp.send(client, serialized_response)
 
-    :gen_tcp.close(client)
+      :gen_tcp.close(client)
+    end)
+
+    accept_loop(socket, handler)
   end
 end
 
