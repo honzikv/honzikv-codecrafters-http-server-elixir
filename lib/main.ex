@@ -5,7 +5,8 @@ defmodule Server do
     %Handler{
       router: %Router{
         routes: [
-          %Route{path: "/"}
+          Root.route(),
+          Echo.route()
         ]
       }
     }
@@ -18,7 +19,6 @@ defmodule Server do
 
   def listen(%Handler{} = handler) do
     # You can use print statements as follows for debugging, they'll be visible when running tests.
-    IO.puts("Logs from your program will appear here!")
 
     {:ok, socket} = :gen_tcp.listen(4221, [:binary, active: false, reuseaddr: true])
     {:ok, client} = :gen_tcp.accept(socket)
