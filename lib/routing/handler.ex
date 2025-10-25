@@ -6,7 +6,7 @@ defmodule Handler do
   end
 
   @spec handle(%Handler{}, %Request{}) :: %Response{}
-  def handle(%Request{} = request, %Handler{router: router}) do
+  def handle(%Handler{router: router}, %Request{} = request) do
     try do
       # Logs the full request struct
       IO.inspect(request, label: "Parsed request")
