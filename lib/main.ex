@@ -32,14 +32,10 @@ defmodule Server do
 
     Task.start(fn ->
       {:ok, data} = :gen_tcp.recv(client, 0)
-
-      client
-      |> :gen_tcp.send(
-        Request.parse(data)
-        |> Handler.handle(handler)
-        |> Response.serialize()
-      )
-
+      request = Request.parse(data)
+      response = Handler.handle(handler, request)
+      serialized_response = Response.serialize(response)
+      :gen_tcp.send(client, serialized_response)
       :gen_tcp.close(client)
     end)
 
