@@ -1,47 +1,35 @@
 defmodule Response do
-  defstruct http_version: "1.1", status_code: 200, headers: [], body: ""
+  defstruct http_version: "1.1",
+            status_code: 200,
+            headers: [],
+            body: nil
 
   defmodule InvalidBodyType do
     defexception message: "Invalid body type", body: nil
   end
 
-  def serialize(%Response{http_version: version, status_code: code, headers: headers, body: body}) do
-    reason_phrase = reason_text(code)
-
-    # Format status line
-    status_line = "HTTP/#{version} #{code} #{reason_phrase}\r\n"
+  @spec serialize(%__MODULE__{}) :: binary()
+  def serialize(%Response{
+        http_version: version,
+        status_code: code,
+        headers: headers,
+        body: body
+      }) do
+    status_line = "HTTP/#{version} #{code} #{reason_text(code)}\r\n"
 
     header_lines =
-      headers
-      |> add_body_headers(body)
-      |> Enum.map(fn {header, value} -> "#{header}: #{value}\r\n" end)
+      (headers ++ Body.headers(body))
+      |> Enum.map(&Header.serialize_to_response/1)
       |> Enum.join()
 
-    status_line <> header_lines <> "\r\n" <> (body || "")
+    status_line <>
+      header_lines <>
+      "\r\n" <>
+      (Body.serialize_to_response(body) || "")
   end
 
   defp reason_text(200), do: "OK"
   defp reason_text(404), do: "Not Found"
   defp reason_text(500), do: "Internal Server Error"
   defp reason_text(_), do: "Internal Server Error"
-
-  defp body_metadata(body) do
-    case body do
-      str when is_binary(str) ->
-        {"text/plain", String.length(str)}
-
-      _ ->
-        IO.inspect(body, label: "Invalid body_length check")
-        raise InvalidBodyType, body: body
-    end
-  end
-
-  defp add_body_headers(headers, body) do
-    if body == nil do
-      headers
-    else
-      {content_type, content_length} = body_metadata(body)
-      headers ++ [{"Content-Type", content_type}, {"Content-Length", content_length}]
-    end
-  end
 end

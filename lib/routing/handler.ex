@@ -1,8 +1,9 @@
 defmodule Handler do
-  defstruct router: nil
+  @enforce_keys [:router, :services]
+  defstruct router: nil, services: nil
 
-  def new(%Router{} = router) do
-    %Handler{router: router}
+  def new(%Router{} = router, %Services.Container{} = container) do
+    %Handler{router: router, services: container}
   end
 
   @spec handle(%Handler{}, %Request{}) :: %Response{}

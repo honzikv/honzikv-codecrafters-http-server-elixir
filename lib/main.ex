@@ -1,7 +1,7 @@
 defmodule Server do
   use Application
 
-  def setup_handler() do
+  def setup_handler(opts) do
     %Handler{
       router: %Router{
         routes: [
@@ -9,20 +9,27 @@ defmodule Server do
           Echo.route(),
           UserAgent.route()
         ]
+      },
+      services: %Services.Container{
+        file_service: %Services.FileService{
+          root_path: Keyword.fetch!(opts, :directory)
+        }
       }
     }
   end
 
-  def start(_type, _args) do
-    handler = setup_handler()
+  def start(_type, args) do
+    handler = parse_cli_args(args) |> setup_handler()
     Supervisor.start_link([{Task, fn -> Server.listen(handler) end}], strategy: :one_for_one)
   end
 
+  def parse_cli_args(args) do
+    {opts, _, _} = OptionParser.parse(args, switches: [directory: :string])
+    opts
+  end
+
   def listen(%Handler{} = handler) do
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-
     {:ok, socket} = :gen_tcp.listen(4221, [:binary, active: false, reuseaddr: true])
-
     IO.puts("Listening @ port 4221")
     accept_loop(socket, handler)
   end
