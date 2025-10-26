@@ -1,36 +1,41 @@
 defmodule Files do
-  alias Services.FileService
-
   def route() do
     %Route{
       path: ~r{^/files/(?<file_path>.+)$},
-      callback: &callback/2
+      callback: &callback/1
     }
   end
 
-  @spec callback(%Request{}, %Services.Container{}) :: %Response{}
-  def callback(%Request{method: "GET", path: path}, %Services.Container{
-        file_service: file_service
-      }) do
-    with {:ok, file_path} <- Map.fetch(path.query_params, "file_path"),
-         {:ok, file_contents} <-
-           Services.FileService.get_file_contents(
-             file_service,
-             file_path
-           ) do
-      %Response{
-        status_code: 200,
-        body: %Body{
-          content_type: "application/octet-stream",
-          content: file_contents
-        }
-      }
+  defp root_path() do
+    Application.get_env(:codecrafters_http_server, :directory)
+  end
+
+  @spec callback(%Request{}) :: %Response{}
+  def callback(%Request{method: "GET", path: path}) do
+    {:ok, file_path} = Map.fetch(path.query_params, "file_path")
+    base_dir = root_path()
+
+    IO.inspect(base_dir, label: "base_dir")
+
+    if base_dir == nil do
+      %Response{status_code: 404}
     else
-      _ ->
-        %Response{
-          status_code: 200,
-          body: path.query_params["content"]
-        }
+      file_path = Path.join(base_dir, file_path)
+      IO.inspect(file_path, label: "sought file path")
+
+      case File.read(file_path) do
+        {:ok, contents} ->
+          %Response{
+            status_code: 200,
+            body: %Body{
+              content_type: "application/octet-stream",
+              content: contents
+            }
+          }
+
+        _ ->
+          %Response{status_code: 404}
+      end
     end
   end
 end

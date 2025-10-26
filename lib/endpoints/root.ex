@@ -2,12 +2,12 @@ defmodule Root do
   def route() do
     %Route{
       path: "/",
-      callback: &callback/2
+      callback: &callback/1
     }
   end
 
-  @spec callback(%Request{}, %Services.Container{}) :: %Response{}
-  def callback(%Request{method: "GET"}, _service_container) do
+  @spec callback(%Request{}) :: %Response{}
+  def callback(%Request{method: "GET"}) do
     %Response{status_code: 200}
   end
 end

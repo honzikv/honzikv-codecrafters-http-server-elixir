@@ -1,31 +1,19 @@
 defmodule Server do
   use Application
 
-  def setup_handler(opts) do
-    %Handler{
+  def start(_type, _args) do
+    handler = %Handler{
       router: %Router{
         routes: [
           Root.route(),
           Echo.route(),
-          UserAgent.route()
+          UserAgent.route(),
+          Files.route()
         ]
-      },
-      services: %Services.Container{
-        file_service: %Services.FileService{
-          root_path: Keyword.fetch!(opts, :directory)
-        }
       }
     }
-  end
 
-  def start(_type, args) do
-    handler = parse_cli_args(args) |> setup_handler()
     Supervisor.start_link([{Task, fn -> Server.listen(handler) end}], strategy: :one_for_one)
-  end
-
-  def parse_cli_args(args) do
-    {opts, _, _} = OptionParser.parse(args, switches: [directory: :string])
-    opts
   end
 
   def listen(%Handler{} = handler) do
@@ -51,11 +39,15 @@ defmodule Server do
 end
 
 defmodule CLI do
-  def main(_args) do
-    # Start the Server application
+  def main(args) do
     {:ok, _pid} = Application.ensure_all_started(:codecrafters_http_server)
+    parse_and_set_cli_args(args)
 
-    # Run forever
     Process.sleep(:infinity)
+  end
+
+  defp parse_and_set_cli_args(args) do
+    {opts, _, _} = OptionParser.parse(args, switches: [directory: :string])
+    Application.put_env(:codecrafters_http_server, :directory, Keyword.get(opts, :directory))
   end
 end
