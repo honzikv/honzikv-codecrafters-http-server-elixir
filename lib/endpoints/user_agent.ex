@@ -1,13 +1,17 @@
 defmodule UserAgent do
-  def route() do
-    %Route{
-      path: "/user-agent",
-      callback: &callback/1
+  def router() do
+    %Router{
+      routes: [
+        %Route{
+          path: "/user-agent",
+          function: &get_user_agent/1
+        }
+      ]
     }
   end
 
-  @spec callback(%Request{}) :: %Response{}
-  def callback(%Request{method: "GET", headers: headers}) do
+  @spec get_user_agent(%Request{}) :: %Response{}
+  def get_user_agent(%Request{method: "GET", headers: headers}) do
     case Enum.find(headers, fn %Header{key: key} -> key == "User-Agent" end) do
       %Header{value: value} ->
         %Response{

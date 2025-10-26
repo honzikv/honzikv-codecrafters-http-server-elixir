@@ -1,13 +1,17 @@
 defmodule Root do
-  def route() do
-    %Route{
-      path: "/",
-      callback: &callback/1
+  def router() do
+    %Router{
+      routes: [
+        %Route{
+          path: "/",
+          function: &get_root/1
+        }
+      ]
     }
   end
 
-  @spec callback(%Request{}) :: %Response{}
-  def callback(%Request{method: "GET"}) do
+  @spec get_root(%Request{}) :: %Response{}
+  def get_root(%Request{method: "GET"}) do
     %Response{status_code: 200}
   end
 end

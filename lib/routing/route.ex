@@ -1,7 +1,7 @@
 defmodule Route do
-  defstruct path: "", callback: &Route.callback/1
+  defstruct path: "", method: "", function: &Route.function/1
 
-  def callback(_request) do
+  def function(_request) do
     raise ArgumentError, "Route not implemented"
   end
 end

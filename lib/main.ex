@@ -2,17 +2,7 @@ defmodule Server do
   use Application
 
   def start(_type, _args) do
-    handler = %Handler{
-      router: %Router{
-        routes: [
-          Root.route(),
-          Echo.route(),
-          UserAgent.route(),
-          Files.route()
-        ]
-      }
-    }
-
+    handler = Handler.new([Root, Echo, UserAgent, Files])
     Supervisor.start_link([{Task, fn -> Server.listen(handler) end}], strategy: :one_for_one)
   end
 

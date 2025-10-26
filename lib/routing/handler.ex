@@ -1,26 +1,36 @@
 defmodule Handler do
-  @enforce_keys [:router]
-  defstruct router: nil
+  @enforce_keys [:routers]
+  defstruct routers: []
+
+  def new(modules) do
+    %Handler{routers: Enum.map(modules, fn module -> module.router() end)}
+  end
 
   @spec handle(%Handler{}, %Request{}) :: %Response{}
-  def handle(%Handler{router: router}, %Request{} = request) do
+  def handle(
+        %Handler{routers: routers},
+        %Request{path: %Request.Path{path: request_path}} = request
+      ) do
     try do
-      # Logs the full request struct
-      IO.inspect(request, label: "Parsed request")
+      match =
+        Enum.find_value(routers, fn router ->
+          Router.match_route(router, request)
+        end)
 
-      {route, request} = Router.match_route(router, request)
-      # Logs the full request struct
-      IO.inspect(request, label: "Routed request")
+      case match do
+        nil ->
+          %Response{status_code: 404, body: Body.text_plain("Path '#{request_path} not found")}
 
-      route.callback.(request)
+        {%Route{} = route, %Request{} = modified_request} ->
+          IO.inspect(modified_request, label: "Routed request")
+          IO.inspect(route, label: "Route")
+          route.function.(modified_request)
+      end
     rescue
-      Router.InvalidRoute ->
-        %Response{status_code: 404}
-
       e ->
         IO.puts("Internal server error: #{inspect(e)}")
+        IO.puts(Exception.format(:error, e, __STACKTRACE__))
         %Response{status_code: 500}
-        raise e
     end
   end
 end

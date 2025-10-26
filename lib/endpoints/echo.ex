@@ -1,13 +1,18 @@
 defmodule Echo do
-  def route() do
-    %Route{
-      path: ~r{^/echo/(?<content>.+)$},
-      callback: &callback/1
+  def router() do
+    %Router{
+      routes: [
+        %Route{
+          path: ~r{^/echo/(?<content>.+)$},
+          function: &get_echo/1,
+          method: Http.get()
+        }
+      ]
     }
   end
 
-  @spec callback(%Request{}) :: %Response{}
-  def callback(%Request{method: "GET", path: path}) do
+  @spec get_echo(%Request{}) :: %Response{}
+  def get_echo(%Request{path: path}) do
     %Response{
       status_code: 200,
       body: Body.text_plain(path.query_params["content"])
