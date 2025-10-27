@@ -4,7 +4,8 @@ defmodule UserAgent do
       routes: [
         %Route{
           path: "/user-agent",
-          function: &get_user_agent/1
+          function: &get_user_agent/1,
+          method: Http.get()
         }
       ]
     }

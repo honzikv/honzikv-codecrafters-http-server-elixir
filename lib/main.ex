@@ -8,7 +8,7 @@ defmodule Server do
 
   def listen(%Handler{} = handler) do
     {:ok, socket} = :gen_tcp.listen(4221, [:binary, active: false, reuseaddr: true])
-    IO.puts("Listening @ port 4221")
+    IO.puts("Listening on port 4221")
     accept_loop(socket, handler)
   end
 

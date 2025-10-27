@@ -15,7 +15,7 @@ defmodule Response do
         headers: headers,
         body: body
       }) do
-    status_line = "HTTP/#{version} #{code} #{reason_text(code)}\r\n"
+    status_line = "HTTP/#{version} #{code} #{Http.status_code_text(code)}\r\n"
 
     header_lines =
       (headers ++ Body.headers(body))
@@ -27,9 +27,4 @@ defmodule Response do
       "\r\n" <>
       (Body.serialize_to_response(body) || "")
   end
-
-  defp reason_text(200), do: "OK"
-  defp reason_text(404), do: "Not Found"
-  defp reason_text(500), do: "Internal Server Error"
-  defp reason_text(_), do: "Internal Server Error"
 end

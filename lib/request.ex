@@ -35,28 +35,43 @@ defmodule Request do
 
   @spec parse(binary()) :: %Request{}
   def parse(content) do
-    lines = String.split(content, "\r\n", trim: true)
+    lines =
+      String.split(content, "\r\n", trim: false)
+
+    IO.inspect(lines, label: "lines")
 
     if length(lines) < 1 do
       raise ArgumentError, "Invalid request structure"
     end
 
-    start_line = hd(lines)
+    start_line =
+      lines
+      |> hd
+      |> String.trim()
+
     {method, request_target, http_version} = parse_start_line(start_line)
     path = parse_path(request_target)
 
-    {header_lines, _body_lines} =
+    {header_contents, body_contents} =
       lines
       |> Enum.drop(1)
-      |> get_header_and_body_lines()
+      # Remove prepended \r\n from each string, only keeping the sole \r\n string if it exists
+      # The sole \r\n string is used to find the body
+      |> get_header_and_body_content()
 
-    headers = Enum.map(header_lines, &Header.parse_header_from_string/1)
+    headers = Enum.map(header_contents, &Header.parse_header_from_string/1)
 
     %Request{
       method: method,
       path: path,
       headers: headers,
-      http_version: http_version
+      http_version: http_version,
+      body:
+        if body_contents != nil do
+          Body.parse(body_contents, headers)
+        else
+          nil
+        end
     }
   end
 
@@ -98,14 +113,18 @@ defmodule Request do
     }
   end
 
-  def get_header_and_body_lines(lines) do
-    case Enum.find_index(lines, fn line -> line == "\r\n" end) do
+  defp get_header_and_body_content(lines) do
+    case Enum.find_index(lines, fn line -> line == "" end) do
+      # no body
       nil ->
-        {lines, []}
+        {lines, nil}
 
       index ->
-        {before, [_separator | after_list]} = Enum.split(lines, index)
-        {before, after_list}
+        {headers, [_empty | body]} = Enum.split(lines, index)
+
+        body = Enum.join(body)
+        body = if body == "", do: nil, else: body
+        {headers, body}
     end
   end
 end
