@@ -19,7 +19,10 @@ defmodule Handler do
 
       case match do
         nil ->
-          %Response{status_code: 404, body: Body.text_plain("Path '#{request_path} not found")}
+          %Response{
+            status_code: 404,
+            body: Http.Body.text_plain("Path '#{request_path} not found")
+          }
 
         {%Route{} = route, %Request{} = modified_request} ->
           IO.inspect(modified_request, label: "Routed request")

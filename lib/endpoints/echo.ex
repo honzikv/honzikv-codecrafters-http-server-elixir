@@ -15,7 +15,7 @@ defmodule Echo do
   def get_echo(%Request{path: path}) do
     %Response{
       status_code: 200,
-      body: Body.text_plain(path.query_params["content"])
+      body: Http.Body.text_plain(path.query_params["content"])
     }
   end
 end

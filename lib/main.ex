@@ -19,7 +19,7 @@ defmodule Server do
       {:ok, data} = :gen_tcp.recv(client, 0)
       request = Request.parse(data)
       response = Handler.handle(handler, request)
-      serialized_response = Response.serialize(response)
+      serialized_response = Response.serialize(request, response)
       :gen_tcp.send(client, serialized_response)
       :gen_tcp.close(client)
     end)

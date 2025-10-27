@@ -13,15 +13,9 @@ defmodule UserAgent do
 
   @spec get_user_agent(%Request{}) :: %Response{}
   def get_user_agent(%Request{method: "GET", headers: headers}) do
-    case Enum.find(headers, fn %Header{key: key} -> key == "User-Agent" end) do
-      %Header{value: value} ->
-        %Response{
-          status_code: 200,
-          body: Body.text_plain(value)
-        }
-
-      nil ->
-        %Response{status_code: 400}
+    case headers |> Map.get("User-Agent") do
+      str when is_binary(str) -> %Response{status_code: 200, body: Http.Body.text_plain(str)}
+      _ -> %Response{status_code: 400}
     end
   end
 end

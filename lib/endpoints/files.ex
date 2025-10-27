@@ -28,7 +28,7 @@ defmodule Files do
         {:ok, contents} ->
           %Response{
             status_code: 200,
-            body: %Body{
+            body: %Http.Body{
               content_type: "application/octet-stream",
               content: contents
             }
@@ -42,7 +42,7 @@ defmodule Files do
 
   def post_file(%Request{
         path: %Request.Path{query_params: query_params},
-        body: %Body{content: content}
+        body: %Http.Body{content: content}
       }) do
     {:ok, file_path} = query_params |> Map.fetch("file_path")
     base_dir = root_path()

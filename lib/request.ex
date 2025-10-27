@@ -30,7 +30,7 @@ defmodule Request do
           path: Path.t(),
           http_version: binary(),
           body: nil | binary() | %{},
-          headers: list(Header.t())
+          headers: %{binary() => binary()}
         }
 
   @spec parse(binary()) :: %Request{}
@@ -59,7 +59,7 @@ defmodule Request do
       # The sole \r\n string is used to find the body
       |> get_header_and_body_content()
 
-    headers = Enum.map(header_contents, &Header.parse_header_from_string/1)
+    headers = Http.Headers.parse_headers(header_contents)
 
     %Request{
       method: method,
@@ -68,7 +68,7 @@ defmodule Request do
       http_version: http_version,
       body:
         if body_contents != nil do
-          Body.parse(body_contents, headers)
+          Http.Body.parse(body_contents, headers)
         else
           nil
         end

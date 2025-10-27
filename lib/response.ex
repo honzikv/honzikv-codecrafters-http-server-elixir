@@ -4,27 +4,28 @@ defmodule Response do
             headers: [],
             body: nil
 
-  defmodule InvalidBodyType do
+  defmodule InvalidHttp.BodyType do
     defexception message: "Invalid body type", body: nil
   end
 
-  @spec serialize(%__MODULE__{}) :: binary()
-  def serialize(%Response{
-        http_version: version,
-        status_code: code,
-        headers: headers,
-        body: body
-      }) do
+  @spec serialize(%Request{}, %__MODULE__{}) :: binary()
+  def serialize(
+        %Request{headers: request_headers},
+        %Response{
+          http_version: version,
+          status_code: code,
+          headers: response_headers,
+          body: body
+        }
+      ) do
     status_line = "HTTP/#{version} #{code} #{Http.status_code_text(code)}\r\n"
+    response_headers = response_headers ++ Http.Body.headers(body)
+    serialized_body = Http.Body.serialize_to_response(body)
 
-    header_lines =
-      (headers ++ Body.headers(body))
-      |> Enum.map(&Header.serialize_to_response/1)
-      |> Enum.join()
+    {serialized_body, response_headers} =
+      serialized_body
+      |> Http.Compression.compress_body_if_supported(request_headers, response_headers)
 
-    status_line <>
-      header_lines <>
-      "\r\n" <>
-      (Body.serialize_to_response(body) || "")
+    status_line <> Http.Headers.serialize(response_headers) <> "\r\n" <> serialized_body
   end
 end
