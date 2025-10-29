@@ -6,8 +6,7 @@ defmodule Http.Compression do
       {"", response_headers}
     else
       encoding_schemes =
-        (request_headers
-         |> Map.get("Accept-Encoding") or "")
+        (Map.get(request_headers, "Accept-Encoding") || "")
         |> String.split(",")
         |> Enum.map(&String.trim/1)
 
