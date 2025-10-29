@@ -26,4 +26,11 @@ defmodule Http.Headers do
     |> Enum.map(fn {key, value} -> "#{key}: #{value}\r\n" end)
     |> Enum.join()
   end
+
+  def connection_close_header(headers) do
+    case headers|> Map.get("Connection") do
+      "close" -> %{"Connection": "close"}
+      _ -> %{}
+    end
+  end
 end

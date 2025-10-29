@@ -3,7 +3,7 @@ defmodule Server do
 
   def start(_type, _args) do
     handler = Handler.new([Root, Echo, UserAgent, Files])
-    Supervisor.start_link([{Task, fn -> Server.listen(handler) end}], strategy: :one_for_one)
+    Supervisor.start_link([{Task, fn -> listen(handler) end}], strategy: :one_for_one)
   end
 
   def listen(%Handler{} = handler) do
@@ -13,11 +13,8 @@ defmodule Server do
   end
 
   def accept_loop(socket, handler) do
-    case :gen_tcp.accept(socket) do
-      {:ok, client} -> Task.start(fn -> handle_client(client, handler, socket) end)
-      err -> IO.inspect(err, label: "error when accepting TCP connection")
-    end
-
+    {:ok, client} = :gen_tcp.accept(socket)
+    Task.start(fn -> handle_client(client, handler, socket) end)
     accept_loop(socket, handler)
   end
 
@@ -31,14 +28,14 @@ defmodule Server do
 
         if Request.connection_close_header?(request) do
           IO.puts("Received Connection: close header, closing socket")
-          :gen_tcp.close(socket)
+          :gen_tcp.close(client)
         else
           IO.puts("Reusing connection")
           handle_client(client, handler, socket)
         end
 
       {:error, :timeout} ->
-        :gen_tcp.close(socket)
+        :gen_tcp.close(client)
 
       {:error, :closed} ->
         :ok
