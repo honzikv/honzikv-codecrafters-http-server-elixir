@@ -13,18 +13,36 @@ defmodule Server do
   end
 
   def accept_loop(socket, handler) do
-    {:ok, client} = :gen_tcp.accept(socket)
-
-    Task.start(fn ->
-      {:ok, data} = :gen_tcp.recv(client, 0)
-      request = Request.parse(data)
-      response = Handler.handle(handler, request)
-      serialized_response = Response.serialize(request, response)
-      :gen_tcp.send(client, serialized_response)
-      :gen_tcp.close(client)
-    end)
+    case :gen_tcp.accept(socket) do
+      {:ok, client} -> Task.start(fn -> handle_client(client, handler, socket) end)
+      err -> IO.inspect(err, label: "error when accepting TCP connection")
+    end
 
     accept_loop(socket, handler)
+  end
+
+  def handle_client(client, handler, socket) do
+    case :gen_tcp.recv(client, 0) do
+      {:ok, data} ->
+        request = Request.parse(data)
+        response = Handler.handle(handler, request)
+        serialized_response = Response.serialize(request, response)
+        :gen_tcp.send(client, serialized_response)
+
+        if Request.connection_close_header?(request) do
+          IO.puts("Received Connection: close header, closing socket")
+          :gen_tcp.close(socket)
+        else
+          IO.puts("Reusing connection")
+          handle_client(client, handler, socket)
+        end
+
+      {:error, :timeout} ->
+        :gen_tcp.close(socket)
+
+      {:error, :closed} ->
+        :ok
+    end
   end
 end
 

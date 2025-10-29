@@ -127,4 +127,11 @@ defmodule Request do
         {headers, body}
     end
   end
+
+  def connection_close_header?(%Request{headers: headers}) do
+    case Map.get(headers, "Connection") do
+      "close" -> true
+      _ -> false
+    end
+  end
 end

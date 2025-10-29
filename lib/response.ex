@@ -20,7 +20,6 @@ defmodule Response do
       ) do
     status_line = "HTTP/#{version} #{code} #{Http.status_code_text(code)}\r\n"
     response_headers = response_headers ++ Http.Body.headers(body)
-    IO.inspect(response_headers, label: "response_headers 1")
     serialized_body = Http.Body.serialize_to_response(body)
 
     {serialized_body, response_headers} =
@@ -30,8 +29,6 @@ defmodule Response do
     response =
       status_line <> Http.Headers.serialize(response_headers) <> "\r\n" <> serialized_body
 
-    IO.inspect(response_headers, label: "response_headers 2")
-    IO.inspect(response, label: "response")
     response
   end
 end
