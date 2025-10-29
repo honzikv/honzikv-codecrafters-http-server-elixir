@@ -16,8 +16,7 @@ defmodule Http.Body do
   @spec content_length!(%__MODULE__{}) :: integer()
   def content_length!(%Http.Body{content: content, content_type: content_type}) do
     case content_type do
-      str
-      when str == "text/plain" or str == "application/octet-stream" ->
+      str when str == "text/plain" or str == "application/octet-stream" ->
         String.length(content)
 
       _ ->

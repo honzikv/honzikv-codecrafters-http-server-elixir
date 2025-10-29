@@ -23,7 +23,7 @@ defmodule Http.Headers do
   @spec serialize(t()) :: binary()
   def serialize(headers) do
     headers
-    |> Enum.map(fn {key, value} -> "#{key}: #{value}" end)
-    |> Enum.join("\r\n")
+    |> Enum.map(fn {key, value} -> "#{key}: #{value}\r\n" end)
+    |> Enum.join()
   end
 end

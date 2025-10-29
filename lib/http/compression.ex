@@ -17,7 +17,7 @@ defmodule Http.Compression do
           {gzipped, Map.merge(response_headers, gzip_headers)}
 
         _ ->
-          {serialized_body, []}
+          {serialized_body, response_headers}
       end
     end
   end
